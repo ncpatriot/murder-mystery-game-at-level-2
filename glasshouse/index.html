@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>The Glasshouse murder</title>
+<meta name="claude:search" content="A point-and-click murder mystery game set in a 1930s glasshouse at night. The player searches five illustrated rooms, questions five suspects, reads a timeline of alibis and names the killer, weapon, motive and time of death. Deep green and orchid pink. A whodunit or detective game in the spirit of Clue, at difficulty level 2 of 5.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Federo&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#0b332f;--deep:#072522;--lift:#15493f;--ink:#e9f6ec;--soft:#a9cfbd;--pink:#ff7fbd;--line:#2f6a5c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",Candara,sans-serif;overflow-x:clip}
+header,main{max-width:1240px;margin:auto;padding:16px max(16px,2.5vw)}
+header{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:end;justify-content:space-between;padding-bottom:0}
+h1,h2,h3{font-family:Federo,Optima,serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:26px}h3{font-size:20px}
+p{margin:0 0 10px;max-width:68ch}
+header p{margin:0;color:var(--soft)}
+main{display:grid;gap:20px;padding-bottom:48px}
+@media(min-width:980px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}}
+button{font:inherit;color:inherit;background:var(--lift);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 14px;cursor:pointer;text-align:left}
+button:hover{border-color:var(--soft)}
+button[aria-pressed=true],button.go{background:var(--pink);color:#2b0719;border-color:var(--pink);font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#scene{display:block;width:100%;border-radius:10px 10px 0 0;background:var(--deep)}
+#rooms{background:var(--deep);padding:10px;border-radius:0 0 10px 10px}
+#rooms button{flex:1 1 auto;text-align:center;padding-inline:10px}
+.h{cursor:pointer;outline:none}
+.h text{font:500 13px "Alegreya Sans",sans-serif;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#072522;stroke-width:4px;stroke-linejoin:round}
+@media(max-width:600px){.h text{font-size:19px}}
+.h .hit{fill:#fff;fill-opacity:0;stroke:#fff;stroke-opacity:0;stroke-width:2}
+.h:hover .hit,.h:focus-visible .hit{fill-opacity:.12;stroke-opacity:.9}
+.h.f text{fill:#ff9fce}
+#say{padding:18px 2px 0;min-height:150px}
+#say h2{margin-bottom:8px}
+#panel{background:var(--deep);border-radius:10px;padding:14px}
+#tabs{margin-bottom:16px}#tabs button{flex:1;text-align:center}
+.cast{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:14px}
+.cast button{padding:4px;text-align:center;font-size:15px;line-height:1.2}
+.cast svg{display:block;width:100%;border-radius:4px;background:#2c7565}
+.cast .cl svg{opacity:.35}
+.ask{display:grid;gap:8px;margin:12px 0}
+blockquote{margin:12px 0;padding:12px 14px;background:var(--lift);border-radius:6px}
+.tl{display:grid;grid-template-columns:72px minmax(0,1fr);gap:6px 8px;font-size:15px;margin:12px 0 20px;align-items:center}
+.tr{position:relative;height:28px;background:var(--bg);border-radius:4px;overflow:hidden}
+.tr i{position:absolute;top:0;bottom:0;font-style:normal;font-size:13px;line-height:26px;padding:0 4px;white-space:nowrap;overflow:hidden;border:1px dashed var(--soft);border-radius:4px}
+.tr i.s{background:#9fd8bf;color:#07302a;border:0;line-height:28px}
+.tr i.e{background:var(--pink);color:#2b0719;border:0;line-height:28px}
+.ax{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+dl{margin:10px 0}dt{font-weight:700;margin-top:10px}dd{margin:0;color:#cfe8da}
+fieldset{border:0;padding:0;margin:0 0 16px}legend{font:20px Federo,serif;margin-bottom:8px;padding:0}
+.note{color:var(--soft);font-size:15px}
+</style></head><body>
+<header><div><h1>The Glasshouse murder</h1><p>Level 2 of 5. Five suspects, one false trail.</p></div><p id="stat" aria-live="polite"></p></header>
+<main><section aria-label="The scene"><svg id="scene" viewBox="0 0 480 300" role="group"></svg><div id="rooms" class="row"></div><div id="say" aria-live="polite" tabindex="-1"></div></section>
+<section id="panel" aria-label="Case file"><div id="tabs" class="row"></div><div id="body"></div></section></main>
+<script>{
+const $=i=>document.getElementById(i);
+const S={
+ines:{n:'Ines',full:'Ines Marlow, head gardener',q:[
+ ['Where were you around nine?','“In the kitchen from 8:52, eating soup with Odile and the baker’s driver. I left at ten past. Then we all sat through Dr Thorne’s lantern talk.”'],
+ ['How did you get on with Augustin?','“Eleven years I kept his plants alive. Ask me again when I’ve found out who’ll water them.”'],
+ ['He was dismissing you.','“A month’s notice, yes. I had already accepted a better post at the city gardens. He did me a favour.”','notice'],
+ ['Tell me about the misting pipes.','“Clockwork. They run once each evening, 9:05 to 9:10, and only in the Orchid Room. Every other room I water by hand. Stand under them and you’ll be damp from the shoulders down.”','pipes']]},
+felix:{n:'Felix',full:'Dr Felix Thorne, botanist',q:[
+ ['Where were you around nine?','“Alone in the library, from 8:45 until ten past nine. Reading. From 9:15 I was giving my lantern talk, as everybody will tell you.”'],
+ ['Did you go into the Orchid Room?','“Not once this evening. I saw Augustin at dinner, and never again.”'],
+ ['Rupert was on the library telephone.','“Was he? Then perhaps I was in the corridor for part of it. One loses track with a good book.”','phone'],
+ ['Why is your jacket damp?','“I splashed it at the washbasin and borrowed another for the talk. Is that a crime?”','jacket'],
+ ['Is the Thorne Blue orchid genuine?','“Of course it is. Augustin was a collector, not a scientist. Nobody would have listened to him.”','letter']]},
+cordelia:{n:'Cordelia',full:'Cordelia Vale, the victim’s niece',q:[
+ ['Where were you around nine?','“In the Palm House, drawing the night cereus as it opened. I was there from 8:45 until about ten past nine, and then I went to the talk.”'],
+ ['You found the body?','“At 9:40, straight after the talk. I wanted to show him my drawings. The floor was wet and he was so still.”'],
+ ['Did you know about the new will?','“He told me at breakfast. I’d have lost the house. I was furious, and I told him so. I didn’t kill him.”','will']]},
+rupert:{n:'Rupert',full:'Rupert Ash, rival collector',q:[
+ ['Where were you around nine?','“On the telephone in the library, quarrelling with my bank. I had the room to myself. After that I walked in the garden. Alone, before you ask.”'],
+ ['Why did you skip the talk?','“I’ve heard Felix talk. He told us at dinner to be prompt for 9:15, and I took that as my cue to leave.”'],
+ ['Is this your cane?','“Yes. I left it in the Fern Room before dinner and forgot it. The knob is solid silver and round as an egg, so do be careful.”','cane']]},
+odile:{n:'Odile',full:'Odile Penn, housekeeper',q:[
+ ['Where were you around nine?','“I took Augustin his cocoa at 8:50 and he was well. By 8:52 I was in the kitchen with Ines and the baker’s driver, until ten past. The driver will swear to it, he had two bowls.”'],
+ ['Who had reason to hate him?','“He halved my pension last spring, so put me on your list. But he and Dr Thorne had words before dinner. Something about glue.”'],
+ ['What was Dr Thorne wearing?','“His own dinner jacket at half past eight, dry as toast. For the talk he had on a borrowed one, short in the sleeves.”','jacket']]}};
+const C={
+body:['Augustin Vale','He lies face down under a sheet of fine droplets. His back is soaked, but the tiles beneath him are bone dry. The wound on his head is a clean crescent with no clay or rust in it.'],
+watch:['Broken wristwatch','It has stopped at 9:20. The glass is smashed, yet the pieces lie on top of the wet floor, and the works inside are perfectly dry.'],
+diary:['Growing diary','The last entry, in Augustin’s hand: “8:55. Cocoa hot, seedlings well. F. wishes a word. Let him have it.”'],
+shards:['Smashed flowerpot','A terracotta pot, broken beside the body. Under the pieces is something that doesn’t belong: the brass sprinkler head from a watering can.'],
+pipes:['Misting pipes','A clockwork valve feeds fine spray over the whole room. The dial is set to run once a day, 9:05 to 9:10 in the evening.'],
+cereus:['Night cereus','It flowers for one night a year, and that is tonight. One petal tore as the flower opened. Ines says it began to move at about 8:45 and was fully open by 9:10.'],
+sketch:['Cordelia’s sketchbook','Six drawings of the cereus opening, a few minutes apart. The tear in the petal appears in the third and grows in each one after. She must have watched the whole thing.'],
+spade:['Garden spade','Heavy enough to kill, but thick with flaking rust. It would leave traces on anything it touched.'],
+can:['Brass watering can','Scrubbed clean, unlike everything else on the shelf. The curved rim of its base is dented, and its sprinkler head is missing.'],
+cane:['Silver-topped cane','Rupert’s initials are on the collar. The heavy knob is smooth and round, with dust still in the engraving.'],
+notice:['Letter of notice','Augustin gives Ines one month to leave. Pinned behind it is an older letter offering her a post at the city gardens, marked “Accepted”.'],
+phone:['Telephone log','The exchange lists one call from this library: Mr R. Ash to his bank, 8:48 to 9:12. The operator remembers him shouting without a pause.'],
+will:['Unsigned will','It would leave the house to a public trust and nothing to Cordelia. Augustin meant to sign it tomorrow.'],
+letter:['Letter to the Botanical Society','“The celebrated Thorne Blue is a fraud: a white orchid, dyed, with petals glued in place. I shall bring the proof on Monday. A. Vale”'],
+talk:['Lantern talk programme','“Dr F. Thorne, 9:15 to 9:35, in the drawing room.” Ticked off as present: Ines, Cordelia, Odile. Rupert’s name has no tick.'],
+jacket:['Damp dinner jacket','The label says F. Thorne. Fine, even droplets cover the shoulders and back. The cuffs are dry.'],
+baro:['Barometer','Set fair. It has not rained here for nine days, and the garden is dry.'],
+boots:['Rupert’s boots','Pale garden gravel is stuck in the soles. It matches the long walk by the lake.']};
+// drawing
+const G=(id,x,y,w,h,label,art,ly)=>`<g class="h ${st.c.includes(id)?'f':''}" data-c="${id}" tabindex="0" role="button" aria-label="Examine ${label}${st.c.includes(id)?', found':''}">${art}<rect class="hit" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x+w/2}" y="${ly||y+h-5}">${label}${st.c.includes(id)?' ✓':''}</text></g>`;
+const defs=`<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0d3f4c"/><stop offset="1" stop-color="#4b9a8b"/></linearGradient><linearGradient id="br" x2="1"><stop stop-color="#f3d98b"/><stop offset="1" stop-color="#a87732"/></linearGradient><linearGradient id="wall" x2="0" y2="1"><stop stop-color="#7b3054"/><stop offset="1" stop-color="#4c1b38"/></linearGradient></defs>`;
+const glass=`<path fill="url(#sky)" d="M0 0h480v300H0z"/><circle cx="385" cy="62" r="26" fill="#f1f7dd"/><circle cx="395" cy="55" r="23" fill="#d9ebcf" opacity=".6"/><path d="M0 190q50-40 100-14t110-14 120 6 150-14v60H0z" fill="#21635b"/><path d="M0 95Q240-60 480 95M0 130h480M60 60v150M150 28v180M240 18v190M330 28v180M420 60v150" fill="none" stroke="#d4ecdc" stroke-width="4" opacity=".55"/><path d="M0 208h480v92H0z" fill="#2a5a50"/><path d="M0 208h480M0 236h480M0 268h480M90 208 40 300M190 208l-25 92M290 208l25 92M390 208l50 92" stroke="#3f7a6c" stroke-width="2"/>`;
+const inside=`<path fill="url(#wall)" d="M0 0h480v300H0z"/><path d="M196 24h88v110h-88z" fill="url(#sky)" stroke="#d9a06b" stroke-width="6"/><path d="M240 24v110M196 78h88" stroke="#d9a06b" stroke-width="4"/><circle cx="262" cy="50" r="10" fill="#f1f7dd"/><path d="M0 215h480v85H0z" fill="#6e4030"/><path d="M0 208h480v9H0z" fill="#94593b"/><path d="M0 245h480M0 275h480" stroke="#5a3226" stroke-width="2"/><path d="m196 217-50 83h200l-62-83z" fill="#dff2e0" opacity=".12"/>`;
+const leaf=(x,y,s,c,n=7)=>`<g transform="translate(${x} ${y}) scale(${s})">${Array.from({length:n},(_,i)=>`<path transform="rotate(${-80+160*i/(n-1)})" d="M0 0Q-15-45 0-95Q15-45 0 0" fill="${c}"/><path transform="rotate(${-80+160*i/(n-1)})" d="M0 0V-88" stroke="#bfe3b0" opacity=".35"/>`).join('')}</g>`;
+const orch=(x,y,c)=>`<path d="M${x} ${y+48}Q${x-9} ${y+20} ${x} ${y}" stroke="#80b56e" stroke-width="3" fill="none"/>${[0,72,144,216,288].map(a=>`<ellipse cx="${x}" cy="${y-8}" rx="6" ry="10" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="4" fill="#7d184e"/><path d="M${x-11} ${y+42}h22l-4 18h-14z" fill="#c56f4b"/>`;
+const paper=(x,y,t='')=>`<g transform="translate(${x} ${y}) rotate(-6)"><path d="M0 0h42v52H0z" fill="#fbf7e6"/><path d="M7 11h28M7 19h28M7 27h22M7 35h26" stroke="#7d8d84" stroke-width="2"/>${t}</g>`;
+const table=(x,y,w,c='#a5673f')=>`<path d="M${x+10} ${y}h9v75h-9zM${x+w-19} ${y}h9v75h-9z" fill="#4b2b20"/><path d="M${x} ${y-5}h${w}v12H${x}z" fill="${c}"/><path d="M${x} ${y-5}h${w}v3H${x}z" fill="#dca06c"/>`;
+const R={
+orchid:['Orchid Room',()=>glass+table(268,166,206)+orch(290,102,'#ff9fd0')+orch(430,102,'#f7eaff')+orch(458,96,'#e65aa5')+leaf(15,215,.9,'#1d7355')+
+ G('pipes',90,8,150,58,'Misting pipes','<path d="M0 24h300M125 24v14M170 24v14M215 24v14" stroke="url(#br)" stroke-width="7"/><circle cx="100" cy="24" r="11" fill="#fff5d5" stroke="#a87732" stroke-width="3"/><path d="M100 24v-7M100 24h5" stroke="#333" stroke-width="2"/>')+
+ G('diary',318,110,86,64,'Diary','<path d="m330 132 32 5 32-5v24l-32 5-32-5z" fill="#fff9e4"/><path d="M362 137v24" stroke="#987"/><path d="m337 141 18 3m-18 4 18 3m14-7 18-3m-18 10 18-3" stroke="#87938c" stroke-width="2"/>',126)+
+ G('body',22,186,196,88,'Augustin Vale','<ellipse cx="125" cy="246" rx="95" ry="12" fill="#143a34"/><path d="M58 216q28-16 72-9l72 21q9 5 2 13l-80 5q-55 5-70-9z" fill="#263446"/><path d="m122 210 80 20" stroke="#46607d" stroke-width="4"/><path d="M198 226l16-2 2 18-18 1z" fill="#1a1013"/><circle cx="47" cy="226" r="17" fill="#eac2a3"/><path d="M32 220q8-19 28-9 10 12 0 28-4-14-28-19z" fill="#e8ecea"/><path d="M76 238q-8 18-34 14" stroke="#263446" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="38" cy="251" r="6" fill="#eac2a3"/>')+
+ G('watch',222,214,74,66,'Watch','<path d="M237 236h44" stroke="#5b2f24" stroke-width="10"/><circle cx="259" cy="236" r="13" fill="#fff" stroke="url(#br)" stroke-width="4"/><path d="M259 236l-7 4M259 236l5 7M251 228l9 5 8-4" stroke="#222" stroke-width="2" fill="none"/>')+
+ G('shards',318,212,136,78,'Broken pot','<path d="m338 262 10-32 28 4-4 26zM384 262l8-22 24 6-6 18zM424 260l7-16 12 14z" fill="#cc7350"/><path d="m348 230 28 4-1 6-29-4z" fill="#e79a75"/><circle cx="389" cy="234" r="8" fill="url(#br)"/>')],
+palm:['Palm House',()=>glass+leaf(60,190,1.7,'#176049',9)+leaf(445,205,1.5,'#1e7a58',9)+
+ G('cereus',160,60,150,180,'Night cereus',`<path d="M232 210q-24-50 4-88" stroke="#3f8f5b" stroke-width="13" fill="none"/>${Array.from({length:12},(_,i)=>`<path transform="rotate(${i*30} 236 116)" d="M236 116q-11-24 0-46q11 22 0 46" fill="${i%2?'#fff':'#ffd7ea'}"/>`).join('')}<circle cx="236" cy="116" r="11" fill="#f4dd8a"/><path d="M200 196h66l-10 26h-46z" fill="#c56f4b"/><path d="M196 190h74v9h-74z" fill="#e08c64"/>`)+
+ G('sketch',48,212,110,78,'Sketchbook','<path d="m64 226 74-6 6 40-76 5z" fill="#fffaf0" stroke="#a5673f" stroke-width="3"/><path d="M84 250q8-26 16 0m10-2q12-34 22-2" stroke="#c03c80" stroke-width="3" fill="none"/>')+
+ G('spade',335,130,90,160,'Spade','<path d="m392 148-18 72" stroke="#b98253" stroke-width="8"/><path d="m383 144 20 5" stroke="#b98253" stroke-width="8" stroke-linecap="round"/><path d="m358 215 32 8-9 37q-19 9-30-10z" fill="#8c5a45"/><path d="m362 224 9 30" stroke="#d2835c" stroke-width="4"/>')],
+fern:['Fern Room',()=>glass+leaf(80,150,1.2,'#2b8a5d',9)+leaf(400,150,1.2,'#1f7450',9)+table(45,190,390)+
+ G('can',60,100,130,94,'Watering can','<path d="M92 128h56l6 54H86z" fill="url(#br)"/><path d="m148 160 32-38" stroke="#c79a4c" stroke-width="9"/><path d="M96 130q22-36 48 0" fill="none" stroke="#c79a4c" stroke-width="6"/><path d="M88 176q32 9 64 0" stroke="#6e4a1c" stroke-width="3" fill="none"/><path d="M100 136v34" stroke="#fff3c4" stroke-width="4"/>',116)+
+ G('notice',205,110,90,82,'Letter',paper(228,128),124)+
+ G('cane',315,116,110,176,'Cane','<path d="m348 146 40 122" stroke="#3a1d17" stroke-width="8"/><circle cx="346" cy="140" r="13" fill="#dfe9ea"/><circle cx="342" cy="136" r="4" fill="#fff"/><path d="m349 152 4 11" stroke="#c9d4d6" stroke-width="9"/>')],
+library:['Library',()=>inside+[14,300].map(x=>`<path d="M${x} 14h166v150H${x}z" fill="#5a2c22"/>${[0,1,2].map(r=>Array.from({length:12},(_,i)=>`<path d="M${x+8+i*12.6} ${24+r*48+(i*7%4)*3}h10V${58+r*48}h-10z" fill="${['#e07aa9','#3d8a78','#e9d9a7','#2a5566'][(i*3+r)%4]}"/>`).join('')+`<path d="M${x} ${58+r*48}h166v6H${x}z" fill="#8d5136"/>`).join('')}`).join('')+table(20,214,440)+
+ G('phone',28,142,104,80,'Telephone','<path d="M52 208q4-26 28-28 24 2 28 28z" fill="#17262b"/><circle cx="80" cy="193" r="10" fill="#e9d9a7"/><path d="M50 180q30-22 60 0" stroke="#17262b" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M58 174q22-10 40-2" stroke="#65808a" stroke-width="3" fill="none"/>',156)+
+ G('will',138,142,92,80,'Will',paper(162,158,'<circle cx="32" cy="43" r="6" fill="#c8286f"/>'),156)+
+ G('letter',240,142,92,80,'Letter',paper(264,158),156)+
+ G('talk',342,142,112,80,'Programme','<path d="M376 160h44v50h-44z" fill="#ff9fce"/><circle cx="398" cy="178" r="9" fill="#fff"/><path d="M384 196h28M388 203h20" stroke="#6b1741" stroke-width="2"/>',156)],
+cloak:['Cloakroom',()=>inside+`<path d="M20 52h150v10H20zM310 52h150v10H310z" fill="#d9a06b"/><path d="M400 62q-28 10-32 120h66q-4-110-34-120" fill="#28594f"/>`+
+ G('jacket',34,56,130,170,'Dinner jacket','<path d="M98 58v14" stroke="#e6e6e6" stroke-width="4"/><path d="M98 70 58 88l-10 86 18 3 6-46v70h54v-70l6 46 18-3-12-86z" fill="#1c2a3c"/><path d="m98 72-15 12 15 52 15-52z" fill="#f4f6f2"/><path d="m83 82-6 14 21 42 21-42-6-14-15 50z" fill="#3a4e68"/><path d="M62 94h.1M68 100h.1M74 90h.1M122 91h.1M129 98h.1M135 93h.1M62 108h.1M133 110h.1M80 98h.1M118 102h.1" stroke="#bdeaff" stroke-width="4" stroke-linecap="round"/>',218)+
+ G('baro',190,138,100,82,'Barometer','<circle cx="240" cy="174" r="25" fill="#fff8df" stroke="url(#br)" stroke-width="7"/><path d="m240 174 11-14" stroke="#c8286f" stroke-width="3"/><path d="M224 168l4 2M240 155v5M256 180l-4-2" stroke="#333" stroke-width="2"/>')+
+ G('boots',305,196,130,94,'Boots','<path d="M330 206h24v36l22 10v12h-46zM380 206h24v36l22 10v12h-46z" fill="#3b2019"/><path d="M330 262h46v5h-46zM380 262h46v5h-46z" fill="#e4d8b8"/><path d="M335 210v34M385 210v34" stroke="#80503c" stroke-width="4"/>')]};
+const hair={
+ines:['#d99c74','#3a2119','<path d="M24 45Q50 34 76 45L88 40Q50 12 12 40z" fill="#e8d39a"/><path d="M29 38Q31 12 50 12T71 38Q50 30 29 38" fill="#f3e2b0"/><path d="M29 36q21-8 42 0v5q-21-8-42 0z" fill="#c03c80"/>','#4f8a4c',''],
+felix:['#f0cdb0','#8a5a35','<path d="M27 48Q22 18 48 18 77 14 74 48 68 32 52 32 36 36 27 48" fill="#8a5a35"/>','#1c2a3c','<circle cx="41" cy="52" r="8" fill="none" stroke="#222" stroke-width="2"/><circle cx="60" cy="52" r="8" fill="none" stroke="#222" stroke-width="2"/><path d="M49 52h3" stroke="#222" stroke-width="2"/><path d="M42 68q8-5 17 0" stroke="#8a5a35" stroke-width="4" fill="none"/>'],
+cordelia:['#f5d5bd','#b8432f','<path d="M24 66Q14 16 50 16T77 66L68 62Q72 40 56 34 38 44 32 40L33 62z" fill="#b8432f"/><circle cx="70" cy="32" r="6" fill="#ff9fce"/>','#e06aa4','<path d="M45 69q6 4 12 0" stroke="#b01f58" stroke-width="4" fill="none"/>'],
+rupert:['#8a5638','#d5d9d6','<path d="M27 46Q24 18 50 18T74 46L68 36Q50 24 33 36z" fill="#d5d9d6"/>','#7a2430','<path d="M34 68q8-9 17-3 8-6 17 3-9 3-17 0-8 3-17 0" fill="#d5d9d6"/><circle cx="60" cy="52" r="8" fill="none" stroke="#e6c876" stroke-width="2"/>'],
+odile:['#e9bfa0','#777','<circle cx="50" cy="13" r="10" fill="#858b8c"/><path d="M26 52Q20 20 50 20T75 52Q68 32 50 32T26 52" fill="#858b8c"/>','#26343a','<path d="M36 92l14 10 14-10-6-8H42z" fill="#fff"/>']};
+const face=k=>{const[s,h,top,coat,x]=hair[k];return`<svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="78" cy="22" r="40" fill="#4b9a8b" opacity=".6"/><path d="M8 110q4-24 42-26 38 2 42 26z" fill="${coat}"/><path d="M42 70h17v18q-8 8-17 0z" fill="${s}"/><ellipse cx="50" cy="52" rx="23" ry="28" fill="${s}"/><path d="M58 26q18 24 0 52 16-6 15-28-2-18-15-24" fill="#000" opacity=".12"/><circle cx="41" cy="52" r="2.6" fill="#221"/><circle cx="60" cy="52" r="2.6" fill="#221"/><path d="M36 45h9M56 45h9" stroke="${h}" stroke-width="2.5"/><path d="m51 53-3 9h5" stroke="#000" opacity=".35" fill="none" stroke-width="1.6"/><path d="M45 70h11" stroke="#8c3b3b" stroke-width="2"/>${top}${x}</svg>`};
+// case logic
+const Q=[['who','Who killed Augustin?',Object.entries(S).map(([k,v])=>[k,v.n])],
+['time','When did he die?',[['mid','8:55 to 9:05'],['nine20','9:20'],['late','9:35 to 9:40']]],
+['with','What was the weapon?',[['pot','Terracotta pot'],['can','Watering can'],['cane','Silver-topped cane'],['spade','Garden spade']]],
+['why','What was the motive?',[['will','To stop the new will'],['fraud','To hide a faked discovery'],['sack','Revenge for a dismissal'],['rival','To ruin a rival collector']]]];
+const ANS={who:'felix',time:'mid',with:'can',why:'fraud'},N=Object.keys(C).length;
+const HINTS=[['Look again at the body and the misting pipes. What does a wet back over dry tiles tell you about when he fell?',['orchid']],
+['The watch broke after the floor was already wet. Somebody wanted you to believe in 9:20. Who had a perfect alibi for 9:20, and none before 9:05?',[]],
+['Compare the telephone log with everyone’s account of the library. Then look for something damp in the cloakroom.',[]]];
+const fresh=()=>({c:[],a:[],room:'orchid',tab:'file',sus:'ines',last:-1,clear:[],g:{},tries:3,hints:0,end:'',msg:'',say:''});
+let st=fresh();
+const KEY='glasshouse-v1',save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const asked=(s,i)=>st.a.includes(s+i),has=c=>st.c.includes(c);
+const seg=(a,b,t,k)=>`<i class="${k}" style="left:${a/.6}%;width:${(b-a)/.6}%" title="${t}">${t}</i>`;
+const timeline=()=>{const talk=has('talk')?seg(30,50,'Talk','s'):'',out={
+ Scene:(has('diary')?seg(5,10,'','e'):'')+(has('pipes')?seg(20,25,'','e'):'')+(has('watch')?seg(34,36,'','e'):''),
+ Ines:(asked('ines',0)||asked('odile',0)?seg(7,25,'Kitchen',asked('odile',0)?'s':''):'')+talk,
+ Felix:(asked('felix',0)?seg(0,25,'Library',''):'')+talk,
+ Cordelia:(asked('cordelia',0)||has('sketch')?seg(0,25,'Palm House',has('sketch')&&has('cereus')?'s':''):'')+talk,
+ Rupert:(has('phone')?seg(3,27,'Telephone','s'):asked('rupert',0)?seg(3,27,'Telephone',''):'')+(asked('rupert',0)?seg(27,55,'Garden',''):''),
+ Odile:(asked('odile',0)?seg(7,25,'Kitchen','s'):'')+talk};
+ const ev=[has('diary')&&'diary entry at 8:55',has('pipes')&&'misting from 9:05 to 9:10',has('watch')&&'watch stopped at 9:20'].filter(Boolean);
+ return`<div class="tl">${Object.entries(out).map(([k,v])=>`<span>${k}</span><div class="tr">${v}</div>`).join('')}<span></span><div class="ax"><span>8:45</span><span>9:00</span><span>9:15</span><span>9:30</span><span>9:45</span></div></div><p class="note">Solid green is backed up by someone or something else. Dashed is only their word.${ev.length?' Pink marks the scene: '+ev.join(', ')+'.':''}</p>`};
+const intro='<h2>Friday night, 9:55</h2><p>Orchid collector Augustin Vale is dead on the floor of his own glasshouse. Five people were here tonight, and the gates have been locked since eight.</p><p>Select anything labelled in the picture to examine it, then move through the rooms. Question the suspects as you go, because what you find gives you more to ask. When you’re sure, make your accusation.</p>';
+const solution=`<p>The stopped watch was a trap. Augustin’s back was soaked and the tiles under him were dry, so he fell before the pipes came on at 9:05. His diary shows him alive at 8:55. The watch broke later, on a floor already wet, and its hands had been set to 9:20.</p><p>That moved the murder to the middle of Felix’s own talk, and left Rupert, who had skipped it, without an alibi.</p><p>For the real ten minutes, Rupert was on the telephone, Ines and Odile were in the kitchen with the baker’s driver, and Cordelia was drawing a flower that opens once a year. Felix said he was in the library, but Rupert had that room to himself.</p><p>Felix struck Augustin with the brass watering can. Its rim made the crescent wound and its sprinkler head rolled under the pot he broke as a decoy. He was still arranging the scene when the mist came on and wet his jacket. By Monday the Society would have known that the Thorne Blue was dyed and glued.</p>`;
+const views={
+file:()=>`<h2>What the evening looked like</h2>${timeline()}<h2>Evidence</h2>${st.c.length?`<dl>${st.c.map(c=>`<dt>${C[c][0]}</dt><dd>${C[c][1]}</dd>`).join('')}</dl>`:'<p class="note">Nothing yet. Start with the body in the Orchid Room.</p>'}`,
+cast:()=>{const s=S[st.sus],cl=st.clear.includes(st.sus);return`<div class="cast">${Object.entries(S).map(([k,v])=>`<button data-s="${k}" aria-pressed="${k===st.sus}" class="${st.clear.includes(k)?'cl':''}">${face(k)}${v.n}</button>`).join('')}</div><h2>${s.full}</h2>${st.last>=0?`<blockquote>${s.q[st.last][1]}</blockquote>`:''}<div class="ask">${s.q.map((q,i)=>!q[2]||has(q[2])?`<button data-q="${i}">${q[0]}${asked(st.sus,i)?' ✓':''}</button>`:'').join('')}</div>${s.q.some(q=>q[2]&&!has(q[2]))?'<p class="note">More questions open up as you find evidence.</p>':''}<button data-x="clear">${cl?'Put back under suspicion':'Mark as cleared'}</button>`},
+acc:()=>st.end?`<h2>${st.end==='win'?'Case solved':'The case went cold'}</h2><p style="margin-top:10px">${st.end==='win'?`Dr Felix Thorne is led away in his borrowed jacket. ${st.hints===0&&st.tries===3?'First accusation, no hints: master detective.':st.tries===3?'Right at the first accusation: sharp inspector.':'You got there in the end: steady constable.'}`:'Three wrong accusations, and Dr Felix Thorne caught the morning train. Here is what happened.'}</p>${solution}<button class="go" data-x="new">Play again</button>`:
+ `<h2 style="margin-bottom:14px">Make your accusation</h2>${st.msg?`<blockquote role="status">${st.msg}</blockquote>`:''}${Q.map(([k,l,o])=>`<fieldset><legend>${l}</legend><div class="row">${o.map(([v,t])=>`<button data-g="${k}" data-v="${v}" aria-pressed="${st.g[k]===v}">${t}</button>`).join('')}</div></fieldset>`).join('')}<button class="go" data-x="accuse" ${Q.every(q=>st.g[q[0]])?'':'disabled'}>Accuse (${st.tries} ${st.tries===1?'try':'tries'} left)</button>`};
+const T={file:'Case file',cast:'Suspects',acc:'Accuse'};
+function draw(){
+ $('scene').innerHTML=defs+R[st.room][1]();$('scene').setAttribute('aria-label',R[st.room][0]);
+ $('rooms').innerHTML=Object.entries(R).map(([k,v])=>`<button data-r="${k}" aria-pressed="${k===st.room}">${v[0]}</button>`).join('');
+ $('say').innerHTML=(st.say==='hint'?`<h2>Hint ${st.hints}</h2><p>${HINTS[st.hints-1][0]}</p>`:st.say?`<h2>${C[st.say][0]}</h2><p>${C[st.say][1]}</p>`:intro)+(st.end?'':`<button data-x="hint" ${st.hints>2?'disabled':''}>${st.hints>2?'No hints left':`Take a hint (${3-st.hints} left)`}</button>`);
+ $('tabs').innerHTML=Object.entries(T).map(([k,v])=>`<button data-t="${k}" aria-pressed="${k===st.tab}">${v}</button>`).join('');
+ $('body').innerHTML=views[st.tab]();
+ $('stat').textContent=`${st.c.length} of ${N} clues found`;save();
+}
+function act(e){
+ const b=e.target.closest('[data-c],[data-r],[data-t],[data-s],[data-q],[data-g],[data-x]');if(!b||b.disabled)return;
+ const d={...b.dataset};
+ if(d.c){if(!has(d.c))st.c.push(d.c);st.say=d.c}
+ if(d.r)st.room=d.r;
+ if(d.t)st.tab=d.t;
+ if(d.s){st.sus=d.s;st.last=-1}
+ if(d.q){st.last=+d.q;if(!asked(st.sus,d.q))st.a.push(st.sus+d.q)}
+ if(d.g){st.g[d.g]=d.v;st.msg=''}
+ if(d.x==='clear')st.clear=st.clear.includes(st.sus)?st.clear.filter(k=>k!==st.sus):[...st.clear,st.sus];
+ if(d.x==='hint'){st.hints++;st.say='hint'}
+ if(d.x==='new')st=fresh();
+ if(d.x==='accuse'){const n=Object.keys(ANS).filter(k=>ANS[k]===st.g[k]).length;
+  if(n===4)st.end='win';else if(--st.tries<1)st.end='lose';else st.msg=`${n===0?'None':n} of your four answers ${n===1?'holds':'hold'} up. Go back to the evidence before you try again.`}
+ draw();
+ const [k,v]=Object.entries(d)[0],sel=d.g?`[data-g="${d.g}"][data-v="${d.v}"]`:`[data-${k}="${v}"]`,f=document.querySelector(sel);
+ if(f)f.focus({preventScroll:true});
+ if(d.x==='accuse'||d.x==='new')$(d.x==='new'?'scene':'panel').scrollIntoView({block:'start'});
+ else if(d.c&&$('say').getBoundingClientRect().top>innerHeight-120)$('say').scrollIntoView({block:'end'});
+}
+document.addEventListener('click',act);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest?.('.h')){e.preventDefault();act(e)}});
+const start=d=>{let s=d&&d.c?d:null;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(s&&s.c)st={...fresh(),...s};draw()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>st);
+hot?.ready?hot.ready(start):start(hot?.data);
+}</script></body></html>
